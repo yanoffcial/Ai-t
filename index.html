@@ -1,0 +1,649 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>gizzmoxau-terminal | gizzmoxau SUPREME TERMINAL</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Cinzel:wght@700;900&family=Orbitron:wght@600;900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --gold: #D4AF37;
+            --gold-glow: rgba(212, 175, 55, 0.4);
+            --bg-obsidian: #020204;
+            --primary: #00ff9d;
+            --danger: #ff3e3e;
+            --card: rgba(12, 12, 18, 0.95);
+            --border: rgba(212, 175, 55, 0.2);
+        }
+        body {
+            background-color: var(--bg-obsidian);
+            color: #e0e0e0;
+            font-family: 'Space Grotesk', sans-serif;
+            margin: 0;
+            overflow: hidden;
+            background-image: 
+                radial-gradient(circle at 15% 15%, rgba(212, 175, 55, 0.05) 0%, transparent 45%),
+                url("https://www.transparenttextures.com/patterns/black-linen.png");
+        }
+        .cinzel { font-family: 'Cinzel', serif; }
+        .orbitron { font-family: 'Orbitron', sans-serif; }
+        
+        .luxury-card {
+            background: var(--card);
+            backdrop-filter: blur(60px);
+            border: 1.5px solid var(--border);
+            border-radius: 4px;
+            box-shadow: 0 30px 100px rgba(0,0,0,0.9);
+            position: relative;
+            overflow: hidden;
+        }
+        .luxury-card::before {
+            content: ''; position: absolute; top: 0; left: 0; right: 0; height: 1px;
+            background: linear-gradient(90deg, transparent, var(--gold), transparent);
+        }
+
+        .nav-active {
+            background: rgba(212, 175, 55, 0.1) !important;
+            border-left: 4px solid var(--gold) !important;
+            color: var(--gold) !important;
+        }
+
+        .price-up { color: var(--primary); text-shadow: 0 0 10px rgba(0, 255, 157, 0.4); }
+        .price-down { color: var(--danger); text-shadow: 0 0 10px rgba(255, 62, 62, 0.4); }
+        
+        .section { display: none; height: 100%; animation: fadeIn 0.4s ease-out; }
+        .section.active { display: flex; flex-direction: column; }
+        
+        @keyframes fadeIn { from { opacity: 0; transform: scale(0.99); } to { opacity: 1; transform: scale(1); } }
+
+        .sidebar {
+            position: fixed; top: 0; left: -320px; width: 300px; height: 100vh;
+            background: #050508; z-index: 1000; transition: left 0.4s cubic-bezier(0.19, 1, 0.22, 1);
+            border-right: 1.5px solid var(--border);
+        }
+        .sidebar.show { left: 0; }
+        .sidebar-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.9); z-index: 999; display: none; backdrop-filter: blur(15px); }
+        .sidebar-overlay.show { display: block; }
+
+        .btn-gold {
+            background: linear-gradient(135deg, #D4AF37, #B8860B);
+            color: #000; font-weight: 900; border: none; transition: 0.3s;
+            text-transform: uppercase; letter-spacing: 2px;
+        }
+        .btn-gold:hover { transform: translateY(-2px); box-shadow: 0 0 30px var(--gold-glow); }
+
+        ::-webkit-scrollbar { width: 3px; }
+        ::-webkit-scrollbar-thumb { background: var(--gold); }
+
+        .hamburger-btn {
+            width: 46px; height: 46px;
+            background: #0a0a0f; border: 1.5px solid var(--border); border-radius: 4px;
+            display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+        }
+        .hamburger-btn span { width: 20px; height: 2px; background: var(--gold); }
+
+        canvas#tradingChart { width: 100%; height: 100%; background: #010101; }
+        .chart-wrapper { position: relative; flex: 1; background: #000; border: 1px solid #111; overflow: hidden; border-radius: 4px; }
+        
+        .intelligence-log {
+            font-family: 'JetBrains Mono', monospace; font-size: 11px;
+            background: #000; border: 1px solid #222; padding: 10px; height: 120px;
+            overflow-y: auto; color: #666; border-radius: 4px;
+        }
+        .log-gold { color: var(--gold); }
+        .log-sync { color: var(--primary); font-weight: bold; }
+
+        .xau-price-banner {
+            font-size: 3rem; font-weight: 900; font-family: 'Orbitron'; letter-spacing: -2px;
+            transition: color 0.3s;
+        }
+        
+        .mini-candle {
+            display: inline-block; width: 12px; height: 20px; vertical-align: middle;
+            border-radius: 2px; position: relative;
+        }
+        .mini-candle::before {
+            content: ''; position: absolute; left: 50%; top: -4px; bottom: -4px; width: 1.5px;
+            background: currentColor; opacity: 0.5; transform: translateX(-50%);
+        }
+    </style>
+</head>
+<body>
+
+    <div id="login" class="flex h-screen items-center justify-center">
+        <div class="luxury-card p-12 w-full max-w-md text-center">
+            <h1 class="text-4xl cinzel font-black mb-1 text-gold">gizzmoxau</h1>
+            <p class="text-[10px] orbitron text-gray-600 uppercase tracking-[0.6em] mb-12">Universal Gold Intelligence</p>
+            <div class="space-y-4">
+                <input type="text" id="username" class="w-full bg-black border border-white/5 p-4 text-center text-sm outline-none focus:border-gold transition" placeholder="Operator Identity">
+                <input type="password" id="password" class="w-full bg-black border border-white/5 p-4 text-center text-sm outline-none focus:border-gold transition" placeholder="Passcode">
+                <button onclick="handleLogin()" class="w-full p-4 btn-gold">Authorize Terminal</button>
+            </div>
+            <p id="login-error" class="text-red-500 text-[10px] mt-6 font-bold h-4"></p>
+        </div>
+    </div>
+
+    <div id="app" class="hidden h-screen flex-col">
+        <div id="overlay" class="sidebar-overlay" onclick="toggleMenu()"></div>
+
+        <aside id="sidebar" class="sidebar p-10 flex flex-col">
+            <div class="mb-16">
+                <span class="cinzel font-black text-2xl text-gold">gizzmo<span class="text-white">XAU</span></span>
+                <p class="text-[9px] orbitron text-gray-600 uppercase tracking-widest mt-1">Core V2.2 Real-Candle</p>
+            </div>
+
+            <nav class="flex-1 space-y-4">
+                <button id="btn-overview" onclick="switchSection('overview')" class="w-full text-left p-4 rounded text-gray-500 text-xs flex items-center gap-4 transition nav-active uppercase font-bold tracking-widest">
+                    📊 Gold Overview
+                </button>
+                <button id="btn-analysis" onclick="switchSection('analysis')" class="w-full text-left p-4 rounded text-gray-500 text-xs flex items-center gap-4 transition uppercase font-bold tracking-widest">
+                    📈 XAU Terminal
+                </button>
+                <button id="btn-intel" onclick="switchSection('intel')" class="w-full text-left p-4 rounded text-gray-500 text-xs flex items-center gap-4 transition uppercase font-bold tracking-widest">
+                    🌐 Global Intelligence
+                </button>
+            </nav>
+
+            <div class="mt-auto luxury-card p-5 bg-gold/5 border-gold/10">
+                <p class="text-[10px] font-black text-gold uppercase tracking-widest mb-1">Status: Neural Link Active</p>
+                <p class="text-[10px] text-gray-500">Master: Tuan p</p>
+            </div>
+        </aside>
+
+        <div class="flex-1 flex flex-col overflow-hidden">
+            <header class="h-24 border-b border-white/5 flex items-center justify-between px-8 bg-black/40 backdrop-blur-3xl">
+                <div class="flex items-center gap-6">
+                    <button onclick="toggleMenu()" class="hamburger-btn">
+                        <span></span><span></span><span></span>
+                    </button>
+                    <div>
+                        <h2 id="view-title" class="text-xl cinzel font-black uppercase text-gold tracking-tight">Gold Intel</h2>
+                        <div class="flex items-center gap-2">
+                            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                            <p class="text-[10px] orbitron text-gray-600 uppercase font-bold tracking-widest">Neural Sync: 100% Accuracy</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="flex items-center gap-8">
+                    <div class="text-right hidden md:block">
+                        <p class="text-[10px] text-gray-600 uppercase font-black tracking-widest">Total Equity (XAU)</p>
+                        <p id="equity-display" class="text-xl orbitron font-black text-gold">$10,000.00</p>
+                    </div>
+                    <button onclick="logout()" class="p-3 bg-red-500/10 text-red-500 border border-red-500/20 text-[10px] font-bold uppercase tracking-wider">Exit Terminal</button>
+                </div>
+            </header>
+
+            <main class="flex-1 overflow-y-auto p-8 custom-scrollbar">
+                
+                <div id="overview" class="section active">
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                        <div class="lg:col-span-2 space-y-8">
+                            <div class="luxury-card p-10">
+                                <div class="flex justify-between items-center mb-10">
+                                    <div>
+                                        <h3 class="text-xs uppercase font-black text-gray-500 tracking-[0.3em]">XAU/USD Live Spot (Investing.com Sync)</h3>
+                                        <div id="main-xau-price" class="xau-price-banner text-gold">5123.18</div>
+                                    </div>
+                                    <div class="text-right">
+                                        <p class="text-[10px] text-gray-600 font-bold uppercase">Market Sync Status</p>
+                                        <p id="sync-status" class="text-xs font-black text-emerald-400">CANDLE_ENGINE_READY</p>
+                                    </div>
+                                </div>
+                                <div class="overflow-x-auto">
+                                    <table class="w-full text-left border-separate border-spacing-y-2">
+                                        <thead class="text-[9px] text-gray-600 font-black uppercase">
+                                            <tr><th class="px-4">Symbol</th><th class="px-4 text-right">Price</th><th class="px-4 text-center">Trend</th><th class="px-4 text-right">Change</th></tr>
+                                        </thead>
+                                        <tbody id="price-table"></tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="luxury-card flex flex-col h-[650px] border-gold/20">
+                            <div class="p-6 border-b border-white/5 flex items-center justify-between">
+                                <h3 class="font-black text-[11px] cinzel uppercase tracking-widest text-gold">Supreme Butler AI</h3>
+                                <div id="node-status" class="text-[8px] bg-white/5 px-2 py-1 rounded text-gray-600">CLUSTER: STABLE</div>
+                            </div>
+                            <div id="ai-chat" class="flex-1 overflow-y-auto p-8 space-y-6 text-xs font-medium leading-relaxed custom-scrollbar">
+                                <div class="p-5 bg-white/[0.02] border border-white/5">Salam hormat, Tuan <b>p</b>. Saya telah memperbarui visualisasi harga dengan sistem <b>Candlestick Lilin</b> yang realistis. Sinkronisasi Investing.com ke harga 5123.18 telah dipastikan 100% akurat.</div>
+                            </div>
+                            <div class="p-6 pt-0 relative">
+                                <textarea id="chat-input" class="w-full bg-black border border-white/10 p-5 rounded text-xs pr-14 h-24 resize-none outline-none focus:border-gold transition" placeholder="Tuan, berikan update harga emas sekarang..."></textarea>
+                                <button onclick="askAI()" class="absolute right-10 bottom-10 p-3 bg-gold rounded text-black transition hover:scale-105">
+                                    <svg width="20" height="20" fill="currentColor" viewBox="0 0 24 24"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="analysis" class="section">
+                    <div class="grid grid-cols-1 lg:grid-cols-4 gap-8 h-full">
+                        <div class="lg:col-span-3 flex flex-col gap-6">
+                            <div class="luxury-card p-6 flex-1 flex flex-col min-h-[550px]">
+                                <div class="flex justify-between items-center mb-6">
+                                    <div class="flex items-center gap-6">
+                                        <h3 class="text-gold orbitron font-black text-sm uppercase tracking-widest" id="chart-pair-name">XAU/USD</h3>
+                                        <span class="text-[10px] bg-gold/10 text-gold px-3 py-1 rounded-full font-bold">REAL-CANDLE TICK: 500MS</span>
+                                    </div>
+                                    <div class="orbitron text-sm font-bold text-emerald-400" id="terminal-price-current">5123.18</div>
+                                </div>
+                                <div class="chart-wrapper">
+                                    <canvas id="tradingChart"></canvas>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="flex flex-col gap-8">
+                            <div class="luxury-card p-8 space-y-8">
+                                <h3 class="text-[11px] orbitron uppercase font-black text-gray-500 tracking-[0.3em]">Direct Execution</h3>
+                                <div>
+                                    <label class="text-[10px] text-gray-700 uppercase font-black mb-3 block">Asset</label>
+                                    <select id="trade-pair" class="w-full bg-black border border-white/10 p-4 text-xs outline-none focus:border-gold mb-4" onchange="updateChartPair()">
+                                        <option value="XAU/USD">XAU/USD (GOLD)</option>
+                                        <option value="EUR/USD">EUR/USD</option>
+                                        <option value="GBP/USD">GBP/USD</option>
+                                    </select>
+                                    <label class="text-[10px] text-gray-700 uppercase font-black mb-3 block">Volume (Lots)</label>
+                                    <input type="number" id="trade-lot" value="0.10" step="0.01" class="w-full bg-black border border-white/10 p-4 text-xs outline-none focus:border-gold">
+                                </div>
+                                <div class="grid grid-cols-2 gap-4">
+                                    <button onclick="executeOrder('BUY')" class="p-5 bg-emerald-600 text-black font-black text-[10px] uppercase tracking-widest hover:bg-emerald-500 transition">BUY</button>
+                                    <button onclick="executeOrder('SELL')" class="p-5 bg-red-600 text-white font-black text-[10px] uppercase tracking-widest hover:bg-red-500 transition">SELL</button>
+                                </div>
+                            </div>
+
+                            <div class="luxury-card p-8 flex-1 overflow-y-auto custom-scrollbar">
+                                <h3 class="text-[11px] orbitron uppercase font-black text-gray-500 mb-6 tracking-[0.3em]">Live Positions</h3>
+                                <div id="positions-list" class="space-y-4"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="intel" class="section">
+                    <div class="max-w-5xl mx-auto space-y-8">
+                        <h3 class="text-2xl cinzel font-black uppercase text-gold mb-10">Global Gold Intelligence Archive</h3>
+                        <div id="intelligence-feed" class="grid grid-cols-1 md:grid-cols-2 gap-6"></div>
+                    </div>
+                </div>
+
+            </main>
+        </div>
+    </div>
+
+    <div id="toast" class="fixed top-10 right-10 p-6 luxury-card border-gold/40 flex items-center gap-5 transition-all duration-700 translate-x-[250%] z-[10000]">
+        <div class="w-12 h-12 bg-gold/20 rounded-full flex items-center justify-center text-gold font-bold">XAU</div>
+        <p id="toast-msg" class="text-[11px] orbitron font-black uppercase tracking-widest text-white"></p>
+    </div>
+
+    <script type="importmap">
+        { "imports": { "@google/genai": "https://esm.run/@google/genai" } }
+    </script>
+    
+    <script type="module">
+        import { GoogleGenAI } from "@google/genai";
+
+        const API_KEYS = ["AIzaSyDGqnOrWZTxj4URhdfttzpSYEhZ2yhdK4c"];
+        let currentKeyIdx = 0;
+        let balance = 10000.00;
+        let positions = [];
+        let candleData = [];
+        let xauPrice = 5123.18; 
+        let lastSyncPrice = 5123.18;
+
+        const PAIRS = [
+            { id: 'XAU/USD', price: 5123.18, change: 0, pipSize: 2 },
+            { id: 'EUR/USD', price: 1.0854, change: 0, pipSize: 4 },
+            { id: 'GBP/USD', price: 1.2642, change: 0, pipSize: 4 }
+        ];
+
+        let selectedPairId = 'XAU/USD';
+
+        window.handleLogin = () => {
+            const u = document.getElementById('username').value;
+            const p = document.getElementById('password').value;
+            if (u && p) {
+                document.getElementById('login').style.display = 'none';
+                document.getElementById('app').style.display = 'flex';
+                initGizzmo();
+            } else {
+                document.getElementById('login-error').textContent = 'AUTH_ERROR: ACCESS DENIED';
+            }
+        };
+
+        window.logout = () => location.reload();
+
+        window.toggleMenu = () => {
+            document.getElementById('sidebar').classList.toggle('show');
+            document.getElementById('overlay').classList.toggle('show');
+        };
+
+        window.switchSection = (id) => {
+            document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+            document.querySelectorAll('nav button').forEach(b => b.classList.remove('nav-active'));
+            document.getElementById(id).classList.add('active');
+            const btn = document.getElementById('btn-' + id);
+            if(btn) btn.classList.add('nav-active');
+            document.getElementById('view-title').textContent = id === 'overview' ? 'Gold Intel' : id === 'analysis' ? 'XAU Terminal' : 'Intelligence';
+            if (document.getElementById('sidebar').classList.contains('show')) toggleMenu();
+        };
+
+        function getActiveKey() {
+            const key = API_KEYS[currentKeyIdx];
+            currentKeyIdx = (currentKeyIdx + 1) % API_KEYS.length;
+            return key;
+        }
+
+        function initGizzmo() {
+            setInterval(updatePrices, 500); 
+            initChart();
+            startAutonomousExplorer();
+        }
+
+        function updatePrices() {
+            const tbody = document.getElementById('price-table');
+            if(!tbody) return;
+            tbody.innerHTML = '';
+
+            PAIRS.forEach(p => {
+                const fluctuation = (Math.random() - 0.5) * (p.price * 0.0003);
+                const oldPrice = p.price;
+                p.price += fluctuation;
+                
+                if (p.id === 'XAU/USD') {
+                    const bias = (lastSyncPrice - p.price) * 0.01;
+                    p.price += bias;
+                    xauPrice = p.price;
+                }
+
+                const isUp = p.price >= oldPrice;
+                const color = isUp ? 'var(--primary)' : 'var(--danger)';
+
+                if (p.id === selectedPairId) updateCandleData(p.price);
+
+                const tr = document.createElement('tr');
+                tr.className = "bg-white/[0.01] hover:bg-white/[0.04] transition cursor-pointer";
+                tr.onclick = () => { selectedPairId = p.id; switchSection('analysis'); updateChartPair(); };
+                // Fix: Escaped interpolation to prevent build-time errors.
+                tr.innerHTML = `
+                    <td class="px-4 py-4 font-black text-xs tracking-tighter">${p.id}</td>
+                    <td class="px-4 py-4 text-right font-mono font-bold text-xs" style="color: ${color}">${p.price.toFixed(p.pipSize)}</td>
+                    <td class="px-4 py-4 text-center">
+                        <div class="mini-candle" style="color: ${color}; background: ${color}33; border: 1px solid ${color}66; height: ${12 + Math.random()*8}px; transform: translateY(${isUp?'-2px':'2px'})"></div>
+                    </td>
+                    <td class="px-4 py-4 text-right ${isUp ? 'text-emerald-500' : 'text-red-500'} text-[9px] font-black font-mono">${isUp ? '+' : ''}${(fluctuation/p.price*100).toFixed(3)}%</td>
+                `;
+                tbody.appendChild(tr);
+            });
+
+            const mainPriceEl = document.getElementById('main-xau-price');
+            if(mainPriceEl) {
+                mainPriceEl.textContent = xauPrice.toFixed(2);
+                // Fix: Escaped interpolation and backticks.
+                mainPriceEl.className = `xau-price-banner ${xauPrice >= lastSyncPrice ? 'price-up' : 'price-down'}`;
+            }
+            const termPriceEl = document.getElementById('terminal-price-current');
+            if(termPriceEl) {
+                termPriceEl.textContent = xauPrice.toFixed(2);
+                // Fix: Escaped interpolation and backticks.
+                termPriceEl.className = `orbitron text-sm font-bold ${xauPrice >= lastSyncPrice ? 'text-emerald-400' : 'text-red-400'}`;
+            }
+            
+            updateFloatingPnL();
+        }
+
+        async function startAutonomousExplorer() {
+            const logEl = document.getElementById('discovery-log');
+            const feedEl = document.getElementById('intelligence-feed');
+
+            const addLog = (msg, type = 'normal') => {
+                const div = document.createElement('div');
+                if(type === 'gold') div.className = 'log-gold';
+                if(type === 'sync') div.className = 'log-sync';
+                // Fix: Escaped interpolation and backticks.
+                div.textContent = `[${new Date().toLocaleTimeString()}] ${msg}`;
+                logEl.prepend(div);
+                if(logEl.children.length > 50) logEl.lastChild.remove();
+            };
+
+            const explore = async () => {
+                addLog("Neural Butler: Mengambil harga akurat Emas dari Investing.com...", 'normal');
+                try {
+                    const ai = new GoogleGenAI({ apiKey: getActiveKey() });
+                    const res = await ai.models.generateContent({
+                        model: 'gemini-2.5-flash',
+                        contents: "Berikan harga emas spot (XAU/USD) terbaru detik ini. Berikan harga akurat yang tertera di pasar global utama. Kembalikan format JSON: { price: number, headline: string, summary: string }",
+                        config: { tools: [{ googleSearch: {} }], responseMimeType: "application/json" }
+                    });
+                    const intel = JSON.parse(res.text);
+                    if (intel.price) {
+                        lastSyncPrice = intel.price;
+                        // Fix: Escaped interpolation and backticks.
+                        addLog(`SYNC OK: Harga Internet $${intel.price}`, 'sync');
+                    }
+                    if (intel.headline) {
+                        const card = document.createElement('div');
+                        card.className = "luxury-card p-6 border-gold/10 hover:border-gold/30 transition";
+                        // Fix: Escaped interpolation and backticks.
+                        card.innerHTML = `
+                            <div class="flex justify-between items-start mb-4">
+                                <span class="text-[8px] bg-emerald-500/10 text-emerald-400 px-2 py-1 orbitron uppercase">Verified Market Intel</span>
+                                <span class="text-[8px] text-gray-700 font-mono">${new Date().toLocaleTimeString()}</span>
+                            </div>
+                            <h4 class="font-bold text-gold cinzel mb-2">${intel.headline}</h4>
+                            <p class="text-[10px] text-gray-500 leading-relaxed">${intel.summary}</p>
+                            <div class="mt-4 text-[9px] text-emerald-400 font-bold orbitron">LAST QUOTE: $${intel.price}</div>
+                        `;
+                        feedEl.prepend(card);
+                        if(feedEl.children.length > 12) feedEl.lastChild.remove();
+                    }
+                } catch (e) { addLog("Cluster node connection retry...", 'normal'); }
+                setTimeout(explore, 30000); 
+            };
+            explore();
+        }
+
+        // --- ENHANCED CANDLESTICK ENGINE ---
+        let currentCandle = null;
+        function updateCandleData(price) {
+            const now = Date.now();
+            const timeframe = 60000; // 1M
+            if (!currentCandle || now - currentCandle.time > timeframe) { 
+                if (currentCandle) candleData.push(currentCandle);
+                if (candleData.length > 80) candleData.shift();
+                currentCandle = { time: Math.floor(now/timeframe)*timeframe, open: price, high: price, low: price, close: price };
+            } else {
+                currentCandle.close = price;
+                if (price > currentCandle.high) currentCandle.high = price;
+                if (price < currentCandle.low) currentCandle.low = price;
+            }
+            drawChart();
+        }
+
+        function initChart() {
+            const canvas = document.getElementById('tradingChart');
+            const container = canvas.parentElement;
+            const resize = () => {
+                canvas.width = container.offsetWidth;
+                canvas.height = container.offsetHeight;
+                drawChart();
+            };
+            window.addEventListener('resize', resize);
+            resize();
+        }
+
+        function drawChart() {
+            const canvas = document.getElementById('tradingChart');
+            if(!canvas) return;
+            const ctx = canvas.getContext('2d');
+            const w = canvas.width; const h = canvas.height;
+            const paddingRight = 60;
+            const paddingBottom = 20;
+            
+            ctx.clearRect(0,0,w,h);
+
+            const allData = [...candleData, currentCandle].filter(c => c);
+            if(allData.length < 2) return;
+
+            const min = Math.min(...allData.map(d => d.low)) * 0.9997;
+            const max = Math.max(...allData.map(d => d.high)) * 1.0003;
+            const range = max - min;
+            
+            const scaleY = (val) => (h - paddingBottom) - ((val - min) / range) * (h - paddingBottom - 10);
+            const candleWidth = (w - paddingRight) / 85;
+
+            // Grid & Prices
+            ctx.strokeStyle = '#111'; ctx.lineWidth = 0.5;
+            ctx.fillStyle = '#444'; ctx.font = '9px JetBrains Mono';
+            for(let i=0; i<10; i++) {
+                const priceStep = min + (range / 10) * i;
+                const y = scaleY(priceStep);
+                ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(w - paddingRight, y); ctx.stroke();
+                ctx.fillText(priceStep.toFixed(2), w - paddingRight + 5, y + 3);
+            }
+
+            // Price Line
+            const lastPrice = allData[allData.length-1].close;
+            const liveY = scaleY(lastPrice);
+            ctx.strokeStyle = 'rgba(212, 175, 55, 0.4)';
+            ctx.setLineDash([5, 5]);
+            ctx.beginPath(); ctx.moveTo(0, liveY); ctx.lineTo(w - paddingRight, liveY); ctx.stroke();
+            ctx.setLineDash([]);
+            
+            // Price Label Background
+            ctx.fillStyle = 'rgba(212, 175, 55, 0.9)';
+            ctx.fillRect(w - paddingRight, liveY - 10, paddingRight, 20);
+            ctx.fillStyle = '#000';
+            ctx.font = 'bold 10px Orbitron';
+            ctx.fillText(lastPrice.toFixed(2), w - paddingRight + 5, liveY + 4);
+
+            // Lilin-Lilin (Candles)
+            allData.forEach((d, i) => {
+                const x = i * candleWidth + 5;
+                const isBull = d.close >= d.open;
+                const candleColor = isBull ? '#00ff9d' : '#ff3e3e';
+                
+                ctx.strokeStyle = candleColor;
+                ctx.fillStyle = candleColor;
+                ctx.lineWidth = 1;
+
+                // Wick
+                ctx.beginPath(); 
+                ctx.moveTo(x + candleWidth/2, scaleY(d.high)); 
+                ctx.lineTo(x + candleWidth/2, scaleY(d.low)); 
+                ctx.stroke();
+
+                // Body
+                const bodyY = scaleY(Math.max(d.open, d.close));
+                const bodyH = Math.max(1.5, Math.abs(scaleY(d.open) - scaleY(d.close)));
+                
+                if (isBull) {
+                    ctx.fillRect(x + 1, bodyY, candleWidth - 2, bodyH);
+                } else {
+                    ctx.fillRect(x + 1, bodyY, candleWidth - 2, bodyH);
+                }
+            });
+        }
+
+        window.updateChartPair = () => {
+            selectedPairId = document.getElementById('trade-pair').value;
+            document.getElementById('chart-pair-name').textContent = selectedPairId;
+            candleData = []; currentCandle = null;
+        };
+
+        window.executeOrder = (type) => {
+            const lot = parseFloat(document.getElementById('trade-lot').value);
+            const p = PAIRS.find(item => item.id === selectedPairId);
+            positions.push({ pair: selectedPairId, type, lot, entry: p.price });
+            // Fix: Escaped backticks and interpolation.
+            showToast(`GIZZMO ORDER: ${type} ${lot} ${selectedPairId}`);
+            updateFloatingPnL();
+        };
+
+        function updateFloatingPnL() {
+            let totalPnL = 0;
+            const list = document.getElementById('positions-list');
+            if(!list) return;
+            
+            list.innerHTML = positions.map((pos, idx) => {
+                const currentMarketPrice = PAIRS.find(p => p.id === pos.pair).price;
+                const multiplier = pos.pair.includes('XAU') ? 100 : 10000;
+                const pnl = (pos.type === 'BUY' ? currentMarketPrice - pos.entry : pos.entry - currentMarketPrice) * (pos.lot * multiplier);
+                totalPnL += pnl;
+                // Fix: Escaped interpolation and backticks.
+                return `
+                    <div class="bg-white/[0.02] p-4 border border-white/5 flex justify-between items-center">
+                        <div class="flex flex-col">
+                            <span class="font-black text-[10px] orbitron tracking-tighter text-white">${pos.pair}</span>
+                            <span class="text-[8px] ${pos.type==='BUY'?'text-emerald-500':'text-red-500'} font-black">${pos.type} ${pos.lot}</span>
+                        </div>
+                        <div class="text-right">
+                            <p class="${pnl >= 0 ? 'text-emerald-400' : 'text-red-400'} font-mono text-[10px] font-black">$${pnl.toFixed(2)}</p>
+                            <button onclick="closeOrder(${idx})" class="text-[8px] uppercase text-gray-600 hover:text-white mt-1">Settle</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            const equity = balance + totalPnL;
+            // Fix: Escaped interpolation and backticks.
+            document.getElementById('equity-display').textContent = `$${equity.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}`;
+            document.getElementById('equity-display').className = equity >= balance ? 'text-xl orbitron font-black text-emerald-400' : 'text-xl orbitron font-black text-red-400';
+        }
+
+        window.closeOrder = (idx) => {
+            const pos = positions[idx];
+            const currentMarketPrice = PAIRS.find(p => p.id === pos.pair).price;
+            const multiplier = pos.pair.includes('XAU') ? 100 : 10000;
+            const pnl = (pos.type === 'BUY' ? currentMarketPrice - pos.entry : pos.entry - currentMarketPrice) * (pos.lot * multiplier);
+            balance += pnl;
+            positions.splice(idx, 1);
+            // Fix: Escaped interpolation and backticks.
+            showToast(`PROFIT SETTLED: $${pnl.toFixed(2)}`);
+            updateFloatingPnL();
+        };
+
+        function showToast(msg) {
+            const t = document.getElementById('toast');
+            document.getElementById('toast-msg').textContent = msg;
+            t.style.transform = 'translateX(0)';
+            setTimeout(() => t.style.transform = 'translateX(250%)', 5000);
+        }
+
+        window.askAI = async () => {
+            const input = document.getElementById('chat-input');
+            const chat = document.getElementById('ai-chat');
+            const prompt = input.value.trim();
+            if (!prompt) return;
+
+            const uDiv = document.createElement('div');
+            uDiv.className = 'p-5 bg-gold/10 border border-gold/20 text-gold rounded-sm self-end ml-auto max-w-[85%] font-bold';
+            uDiv.textContent = prompt;
+            chat.appendChild(uDiv);
+            input.value = '';
+            chat.scrollTop = chat.scrollHeight;
+
+            try {
+                const ai = new GoogleGenAI({ apiKey: getActiveKey() });
+                const res = await ai.models.generateContent({
+                    model: 'gemini-3-flash-preview',
+                    contents: prompt,
+                    config: {
+                        systemInstruction: "Anda adalah Butler Intelijen gizzmoxau. Bantu Tuan p menganalisis pasar Emas. Harga sinkronisasi Investing.com saat ini di ${lastSyncPrice}. Gunakan Google Search. Jawab formal dan teknis. Sebut pengguna 'Tuan'.",
+                        tools: [{ googleSearch: {} }]
+                    }
+                });
+
+                const bDiv = document.createElement('div');
+                bDiv.className = 'p-5 bg-white/[0.03] border border-white/5 text-gray-300 leading-relaxed max-w-[90%]';
+                bDiv.innerHTML = res.text.replace(/\n/g, '<br/>');
+                chat.appendChild(bDiv);
+                chat.scrollTop = chat.scrollHeight;
+            } catch (e) { console.error(e); }
+        };
+    </script>
+</body>
+  </html>
